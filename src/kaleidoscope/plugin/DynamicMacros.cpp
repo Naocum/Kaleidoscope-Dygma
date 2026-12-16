@@ -29,6 +29,7 @@ namespace kaleidoscope
     uint16_t DynamicMacros::storage_base_;
     uint16_t DynamicMacros::storage_size_;
     uint16_t DynamicMacros::map_[];
+    uint8_t DynamicMacros::macro_count_;
 
     static void playMacroKeyswitchEvent(Key key, uint8_t keyswitch_state,
                                         bool explicit_report)
@@ -96,6 +97,7 @@ namespace kaleidoscope
       bool previous_macro_ended = false;
 
       map_[0] = 0;
+      macro_count_ = 0;
 
       while (pos < storage_base_ + storage_size_)
       {
@@ -152,12 +154,18 @@ namespace kaleidoscope
           map_[++current_id] = pos - storage_base_;
 
           if (previous_macro_ended)
+          {
+            // The second END in a row closes the list: the last entry is not a macro.
+            macro_count_ = current_id - 1;
             return;
+          }
 
           previous_macro_ended = true;
           break;
         }
       }
+      // Storage ended without a closing double END: every entry found is a macro.
+      macro_count_ = current_id;
     }
 
     void DynamicMacros::play(uint8_t macro_id)
@@ -333,6 +341,13 @@ namespace kaleidoscope
       }
 
       return EventHandlerResult::EVENT_CONSUMED;
+    }
+
+    uint16_t DynamicMacros::macroOffset(uint8_t id)
+    {
+      if (id >= 63 || id >= macro_count_)
+        return 0xFFFF;
+      return map_[id];
     }
 
     void DynamicMacros::reserve_storage(uint16_t size)

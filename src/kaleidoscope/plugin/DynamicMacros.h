@@ -38,10 +38,17 @@ class DynamicMacros : public kaleidoscope::Plugin {
 
   void play(uint8_t seq_id);
 
+  // Read access for the uninterrupting macro player (UnintMacros).
+  static uint16_t storageBase() { return storage_base_; }
+  static uint16_t storageSize() { return storage_size_; }
+  // Byte offset of macro `id` from storageBase(), or 0xFFFF if `id` is not a stored macro.
+  static uint16_t macroOffset(uint8_t id);
+
  private:
   static uint16_t storage_base_;
   static uint16_t storage_size_;
   static uint16_t map_[63];
+  static uint8_t macro_count_;
   static void updateDynamicMacroCache(void);
 };
 
